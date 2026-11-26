@@ -28,11 +28,14 @@ create table if not exists public.reservas (
   utilizador  text not null check (length(trim(utilizador)) between 1 and 80),
   nota        text not null default '' check (length(nota) <= 300),
   criado      timestamptz not null default now(),
-  constraint horario_valido check (inicio >= 8 and fim <= 19 and inicio < fim),
+  constraint horario_valido check (inicio >= 8 and fim <= 22 and inicio < fim),
   constraint sem_sobreposicao exclude using gist
     (equipamento with =, data with =, int4range(inicio, fim) with &&)
 );
 create index if not exists reservas_data on public.reservas (data);
+-- horário 8h–22h (também atualiza bases de dados criadas com a versão anterior, 8h–19h)
+alter table public.reservas drop constraint if exists horario_valido;
+alter table public.reservas add constraint horario_valido check (inicio >= 8 and fim <= 22 and inicio < fim);
 
 -- 3. Registo de cancelamentos (para recuperar reservas apagadas por engano ou por abuso)
 create table if not exists public.reservas_canceladas (

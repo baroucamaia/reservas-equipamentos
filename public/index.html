@@ -63,12 +63,15 @@ main{padding:0 max(5vw,16px);max-width:1400px;margin:0 auto}
 .head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:14px 0 8px}
 .head h2{font-size:clamp(22px,2.6vw,30px)}
 .hint{color:var(--mute);font-size:14px;margin:0}
-.scroll{overflow-x:auto}
+/* Ecrãs largos: a grelha cabe toda e o cabeçalho das horas fica preso ao topo da janela ao fazer scroll.
+   Ecrãs estreitos: a grelha tem scroll próprio (horizontal e vertical) e o cabeçalho fica preso dentro dela. */
+.scroll{overflow:auto;max-height:calc(100dvh - 24px)}
+@media(min-width:1100px){.scroll{overflow:clip;max-height:none}}
 .gridwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 .grid{display:grid;grid-template-columns:var(--lab) repeat(var(--n),var(--cw));min-width:calc(var(--lab) + var(--n)*54px);position:relative;user-select:none;-webkit-user-select:none}
 .grid.wk{grid-template-columns:var(--lab) repeat(7,minmax(84px,1fr));min-width:calc(var(--lab) + 7*84px)}
-.hh{font-size:13px;color:var(--mute);padding:10px 0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
-.corner{position:sticky;left:0;background:var(--card);z-index:3;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);padding:10px 12px 8px;display:flex;align-items:end}
+.hh{position:sticky;top:0;z-index:3;background:var(--card);font-size:13px;color:var(--mute);padding:10px 0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.corner{position:sticky;left:0;top:0;background:var(--card);z-index:4;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);padding:10px 12px 8px;display:flex;align-items:end}
 .lab{position:sticky;left:0;z-index:2;background:var(--card);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;padding:0 12px;min-height:52px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
 button.lab:hover{color:var(--brand2)}
 .lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -85,7 +88,7 @@ button.lab:hover{color:var(--brand2)}
 .now{pointer-events:none;z-index:1;position:relative}
 .now::before{content:"";position:absolute;top:0;bottom:0;left:var(--m);width:2px;background:var(--acc)}
 /* vista semana */
-.wh{border:0;background:none;border-bottom:1px solid var(--line);padding:10px 8px 8px;text-align:left;font-size:13px;color:var(--mute);white-space:nowrap}
+.wh{position:sticky;top:0;z-index:3;border:0;background:var(--card);border-bottom:1px solid var(--line);padding:10px 8px 8px;text-align:left;font-size:13px;color:var(--mute);white-space:nowrap}
 .wh b{font-family:"Space Grotesk",sans-serif;font-size:17px;color:var(--ink);margin-left:2px}
 .wh.today b{color:var(--acc)}.wh.we{opacity:.6}
 .wh:hover b{text-decoration:underline}
@@ -142,7 +145,7 @@ button.lab:hover{color:var(--brand2)}
 <header class="top">
   <div class="brand">
     <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="6" width="44" height="38" rx="9" fill="#fff" opacity=".14"/><rect x="2" y="6" width="44" height="10" rx="5" fill="#fff" opacity=".9"/><g fill="#fff"><rect x="8" y="21" width="9" height="7" rx="2" opacity=".5"/><rect x="20" y="21" width="20" height="7" rx="2" fill="#ff6b4a"/><rect x="8" y="32" width="16" height="7" rx="2"/><rect x="27" y="32" width="9" height="7" rx="2" opacity=".5"/></g></svg>
-    <div><h1>Reservas de equipamentos</h1><p>Laboratório UMEC · INEGI · blocos de 1 h, das 8h às 19h<span id="where"></span></p></div>
+    <div><h1>Reservas de equipamentos</h1><p>Laboratório UMEC · INEGI · blocos de 1 h, das 8h às 22h<span id="where"></span></p></div>
   </div>
   <label class="who" id="whobox" hidden><span>O teu nome</span><input id="me" placeholder="Ex.: Beatriz Maia" autocomplete="name" maxlength="80"></label>
 </header>
@@ -181,7 +184,7 @@ button.lab:hover{color:var(--brand2)}
 <script src="vendor/supabase-2.118.0.js"></script>
 <script>
 {
-const START=8,END=19,POLL_S=60,UNDO_MIN=15;
+const START=8,END=22,POLL_S=60,UNDO_MIN=15; /* blocos de 1 h: das 8h às 22h (último bloco 21h–22h) */
 const CFG=window.RESERVAS_CONFIG||{};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -201,7 +204,7 @@ const configured=window.supabase&&/^https:\/\/.+/.test(CFG.supabaseUrl||'')&&CFG
 const sb=configured?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
 const toB=r=>({id:r.id,equipment:r.equipamento,date:r.data,start:r.inicio,end:r.fim,user:r.utilizador,note:r.nota||'',created:r.criado});
 const db={
-  async equipment(){const{data,error}=await sb.from('equipamentos').select('nome').eq('ativo',true).order('ordem').order('nome');if(error)throw error;return data.map(r=>r.nome)},
+  async equipment(){const{data,error}=await sb.from('equipamentos').select('nome').eq('ativo',true);if(error)throw error;return data.map(r=>r.nome).sort((a,b)=>a.localeCompare(b,'pt',{sensitivity:'base',numeric:true}))},
   async between(from,to){const out=[];for(let i=0;;i+=1000){let q=sb.from('reservas').select('*').gte('data',from);if(to)q=q.lte('data',to);
       const{data,error}=await q.order('data').order('inicio').order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break}
     return out.map(toB)},
@@ -242,7 +245,7 @@ function renderStrip(){
   $('pick').value=S.date;
   $('vday').setAttribute('aria-pressed',S.view==='day');$('vweek').setAttribute('aria-pressed',S.view==='week');
   $('hint').textContent=S.view==='day'?'Arrasta (ou toca) nas horas livres para selecionar, mesmo em vários equipamentos. Clica no nome do equipamento para o dia todo.'
-    :'Cada quadrado mostra o dia das 8h às 19h. Clica num dia para ver os detalhes e reservar.';
+    :`Cada quadrado mostra o dia das ${S.start}h às ${S.end}h. Clica num dia para ver os detalhes e reservar.`;
   $('lgsel').hidden=S.view!=='day';
 }
 
