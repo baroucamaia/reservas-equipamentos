@@ -1,0 +1,26 @@
+# Cópia de segurança diária das reservas (CSV) + mantém o Supabase gratuito ativo.
+# O CSV fica em: Actions → "Cópia de segurança" → a execução do dia → Artifacts.
+name: Cópia de segurança
+
+on:
+  schedule:
+    - cron: "17 5 * * *"   # todos os dias às 05:17 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/backup.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: reservas-${{ github.run_number }}
+          path: copias/
+          retention-days: 90

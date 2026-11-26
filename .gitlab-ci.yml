@@ -1,0 +1,29 @@
+# GitLab CI:
+#  - "pages": publica a pasta public/ no GitLab Pages sempre que há alterações no ramo principal.
+#  - "copia-seguranca": corre só quando agendado (Build → Pipeline schedules), uma vez por dia. Não precisa de variáveis.
+
+pages:
+  stage: deploy
+  image: alpine:3.20
+  script:
+    - echo "A publicar public/ no GitLab Pages"
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"
+      when: never
+    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
+
+copia-seguranca:
+  stage: deploy
+  image: python:3.12-alpine
+  script:
+    - python scripts/backup.py
+  artifacts:
+    name: "reservas-$CI_PIPELINE_CREATED_AT"
+    paths:
+      - copias/
+    expire_in: 1 year
+  rules:
+    - if: $CI_PIPELINE_SOURCE == "schedule"

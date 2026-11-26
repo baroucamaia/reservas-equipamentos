@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Reservas de equipamentos</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* Página estática (GitLab Pages). Os dados ficam no Supabase: ver supabase/schema.sql. */
+:root{color-scheme:light dark;
+ --bg:light-dark(#ffffff,#0d1215);--ink:light-dark(#121a1f,#e8eef0);--mute:light-dark(#5b6b72,#93a5ac);
+ --brand:#0f4c5c;--brand2:light-dark(#0f4c5c,#5fb3c6);--acc:#ff6b4a;--accSoft:light-dark(#ffe3dc,#4a2219);
+ --free:light-dark(#eef4f5,#152027);--freeH:light-dark(#dcebee,#1d2f38);--line:light-dark(#dde6e8,#22323a);
+ --card:light-dark(#ffffff,#121a1f);--bad:#c2361a;--lab:204px;--cw:minmax(54px,1fr)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:140px}
+h1,h2{font-family:"Space Grotesk",Inter,sans-serif;font-weight:600;line-height:1.05;margin:0;text-wrap:balance}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.link{background:none;border:0;padding:0;color:inherit;text-decoration:underline;cursor:pointer}
+.top{background:var(--brand);color:#fff;padding:22px max(5vw,16px) 26px;display:flex;flex-wrap:wrap;gap:18px 32px;align-items:flex-end;justify-content:space-between}
+.brand{display:flex;gap:16px;align-items:center}
+.brand svg{flex:none;width:48px;height:48px}
+.brand h1{font-size:clamp(26px,3.4vw,38px)}
+.brand p{margin:4px 0 0;opacity:.85;font-size:15px}
+.who{display:grid;gap:6px;font-size:14px;width:min(320px,100%)}
+.who input{height:46px;border-radius:10px;border:2px solid transparent;padding:0 14px;background:rgba(255,255,255,.14);color:#fff;font-size:16px}
+.who input::placeholder{color:rgba(255,255,255,.6)}
+.who input:focus{outline:none;border-color:var(--acc);background:rgba(255,255,255,.2)}
+.shake{animation:sh .4s}
+@keyframes sh{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.alert{background:var(--bad);color:#fff;padding:10px max(5vw,16px);font-size:15px;display:grid;gap:4px}
+.alert .link{font-weight:600}
+.gate{padding:56px max(5vw,16px);display:grid;place-items:center}
+.gcard{max-width:580px;width:100%;border:1px solid var(--line);border-radius:16px;padding:26px;background:var(--card);display:grid;gap:14px}
+.gcard h2{font-size:26px}
+.gcard p{margin:0}
+.gcard .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+main{padding:0 max(5vw,16px);max-width:1400px;margin:0 auto}
+.daybar{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;padding:22px 0 10px}
+.nav{display:flex;align-items:center;gap:6px;flex:1 1 520px}
+.week{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;flex:1}
+.day{height:58px;border-radius:12px;border:1px solid var(--line);background:var(--card);display:grid;place-content:center;line-height:1.15;text-align:center}
+.day small{font-size:13px;color:var(--mute);text-transform:capitalize}
+.day b{font-size:19px;font-weight:600;font-family:"Space Grotesk",sans-serif}
+.day.we{opacity:.6}
+.day.today b{color:var(--acc)}
+.day.sel{background:var(--brand);border-color:var(--brand);color:#fff;opacity:1}
+.day.sel small{color:rgba(255,255,255,.8)}.day.sel.today b{color:#fff}
+.day.inwk{border-color:var(--brand2)}
+.arrow{width:44px;height:58px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:22px;flex:none}
+.tools{display:flex;flex-wrap:wrap;gap:8px}
+.ghost{height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.tools input{height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--card);font-size:16px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+.seg button{height:42px;padding:0 16px;border:0;background:transparent}
+.seg button[aria-pressed=true]{background:var(--brand);color:#fff}
+.head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px;margin:14px 0 8px}
+.head h2{font-size:clamp(22px,2.6vw,30px)}
+.hint{color:var(--mute);font-size:14px;margin:0}
+.scroll{overflow-x:auto}
+.gridwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.grid{display:grid;grid-template-columns:var(--lab) repeat(var(--n),var(--cw));min-width:calc(var(--lab) + var(--n)*54px);position:relative;user-select:none;-webkit-user-select:none}
+.grid.wk{grid-template-columns:var(--lab) repeat(7,minmax(84px,1fr));min-width:calc(var(--lab) + 7*84px)}
+.hh{font-size:13px;color:var(--mute);padding:10px 0 8px 6px;border-bottom:1px solid var(--line);white-space:nowrap;font-variant-numeric:tabular-nums}
+.corner{position:sticky;left:0;background:var(--card);z-index:3;border-bottom:1px solid var(--line);font-size:12px;color:var(--mute);padding:10px 12px 8px;display:flex;align-items:end}
+.lab{position:sticky;left:0;z-index:2;background:var(--card);border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:left;padding:0 12px;min-height:52px;font-size:15px;font-weight:500;display:flex;align-items:center;gap:8px}
+button.lab:hover{color:var(--brand2)}
+.lab span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.c{margin:4px 2px;border-radius:8px;background:var(--free);cursor:crosshair;transition:background .12s}
+.c:hover{background:var(--freeH)}
+.c.on{background:var(--acc)}
+.c.past{background:repeating-linear-gradient(135deg,transparent 0 5px,var(--free) 5px 7px);cursor:not-allowed}
+.rowline{grid-column:1/-1;border-bottom:1px solid var(--line);pointer-events:none}
+.bk{margin:4px 2px;border-radius:8px;border:0;padding:4px 10px;text-align:left;font-size:13px;line-height:1.25;overflow:hidden;
+ background:light-dark(hsl(var(--h) 60% 91%),hsl(var(--h) 30% 22%));color:light-dark(hsl(var(--h) 45% 24%),hsl(var(--h) 60% 86%))}
+.bk b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bk i{font-style:normal;opacity:.8;white-space:nowrap}
+.bk.own{background:var(--brand);color:#fff}
+.now{pointer-events:none;z-index:1;position:relative}
+.now::before{content:"";position:absolute;top:0;bottom:0;left:var(--m);width:2px;background:var(--acc)}
+/* vista semana */
+.wh{border:0;background:none;border-bottom:1px solid var(--line);padding:10px 8px 8px;text-align:left;font-size:13px;color:var(--mute);white-space:nowrap}
+.wh b{font-family:"Space Grotesk",sans-serif;font-size:17px;color:var(--ink);margin-left:2px}
+.wh.today b{color:var(--acc)}.wh.we{opacity:.6}
+.wh:hover b{text-decoration:underline}
+.wc{position:relative;margin:6px 3px;min-height:40px;border:0;border-radius:8px;padding:0;overflow:hidden;cursor:pointer;background-color:var(--free);
+ background-image:repeating-linear-gradient(90deg,transparent 0 calc(100% / var(--n) - 1px),var(--line) calc(100% / var(--n) - 1px) calc(100% / var(--n)))}
+.wc:hover{box-shadow:inset 0 0 0 2px var(--brand2)}
+.wc.we{opacity:.55}
+.wc.today{box-shadow:inset 0 0 0 2px var(--acc)}
+.wb{position:absolute;top:4px;bottom:4px;border-radius:5px;display:grid;place-items:center;overflow:hidden;white-space:nowrap;font-size:11px;font-weight:600;
+ background:light-dark(hsl(var(--h) 55% 78%),hsl(var(--h) 35% 36%));color:light-dark(hsl(var(--h) 50% 18%),hsl(var(--h) 60% 92%));box-shadow:inset -1px 0 0 var(--card)}
+.wb.own{background:var(--brand);color:#fff}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mute);margin:10px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:16px;height:16px;border-radius:5px;display:inline-block}
+.mine{margin-top:40px}
+.mine h2{font-size:24px;margin-bottom:12px}
+.mlist{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr))}
+.m{display:flex;gap:14px;align-items:center;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--card)}
+.m.lost{border-color:var(--bad)}
+.m .d{flex:none;width:52px;height:52px;border-radius:10px;border:0;background:var(--free);display:grid;place-content:center;text-align:center;line-height:1.05}
+.m .d b{font-family:"Space Grotesk",sans-serif;font-size:19px}.m .d small{font-size:13px;color:var(--mute)}
+.m .t{flex:1}.m .t b{display:block}.m .t span{font-size:14px;color:var(--mute)}
+.m .t em{display:block;font-style:normal;color:var(--bad);font-weight:600;font-size:13px}
+.x{height:40px;padding:0 12px;border-radius:9px;border:1px solid var(--line);background:transparent;font-size:14px;white-space:nowrap}
+.x.arm{background:var(--acc);border-color:var(--acc);color:#fff}
+.empty{color:var(--mute);border:1px dashed var(--line);border-radius:12px;padding:18px;margin:0}
+.foot{margin-top:40px;padding-top:16px;border-top:1px solid var(--line);color:var(--mute);font-size:14px;display:flex;flex-wrap:wrap;gap:8px 20px;align-items:center}
+.bar{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);width:min(980px,calc(100% - 24px));background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 40px rgba(10,30,40,.22);padding:12px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;z-index:20}
+.chips{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 300px}
+.chip{background:var(--accSoft);border-radius:8px;padding:4px 10px;font-size:14px;white-space:nowrap}
+.bar input{flex:1 1 220px;height:46px;border-radius:10px;border:1px solid var(--line);padding:0 12px;background:var(--bg);font-size:16px}
+.primary{height:46px;padding:0 22px;border:0;border-radius:10px;background:var(--acc);color:#fff;font-weight:600}
+.primary:disabled{opacity:.6}
+.pop{position:fixed;inset:0;background:rgba(5,20,25,.45);display:grid;place-items:center;z-index:30;padding:16px}
+.card{background:var(--card);border-radius:16px;padding:22px;width:min(400px,100%);box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.card h3{font-family:"Space Grotesk",sans-serif;font-size:22px;margin:0 0 4px}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:14px 0 18px;font-size:15px}
+.card dt{color:var(--mute)}.card dd{margin:0}
+.card .row{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.card label{display:grid;gap:4px;font-size:14px;color:var(--mute)}
+.card input{height:44px;border-radius:10px;border:1px solid var(--line);padding:0 10px;background:var(--bg);font-size:16px}
+.toast{position:fixed;left:50%;top:16px;transform:translate(-50%,-140%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-size:15px;z-index:40;transition:transform .25s;max-width:calc(100% - 32px)}
+.toast.show{transform:translate(-50%,0)}
+.toast.err{background:var(--bad);color:#fff}
+@media(max-width:600px){:root{--lab:118px}.lab{font-size:14px;padding:0 8px}.nav{flex-basis:100%}.arrow{width:36px}.day{height:54px}.day small{font-size:12px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+<style>
+.live{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ccf8e;margin:0 4px 1px 8px;vertical-align:middle}
+.live.off{background:#f0b429}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="6" width="44" height="38" rx="9" fill="#fff" opacity=".14"/><rect x="2" y="6" width="44" height="10" rx="5" fill="#fff" opacity=".9"/><g fill="#fff"><rect x="8" y="21" width="9" height="7" rx="2" opacity=".5"/><rect x="20" y="21" width="20" height="7" rx="2" fill="#ff6b4a"/><rect x="8" y="32" width="16" height="7" rx="2"/><rect x="27" y="32" width="9" height="7" rx="2" opacity=".5"/></g></svg>
+    <div><h1>Reservas de equipamentos</h1><p>Laboratório UMEC · INEGI · blocos de 1 h, das 8h às 19h<span id="where"></span></p></div>
+  </div>
+  <label class="who" id="whobox" hidden><span>O teu nome</span><input id="me" placeholder="Ex.: Beatriz Maia" autocomplete="name" maxlength="80"></label>
+</header>
+
+<section class="gate" id="gate">
+  <div class="gcard">
+    <h2 id="gtitle">A carregar…</h2>
+    <p id="gmsg"></p>
+  </div>
+</section>
+
+<main id="app" hidden>
+  <section class="daybar">
+    <div class="nav"><button class="arrow" id="prev" aria-label="Semana anterior">‹</button><div class="week" id="week"></div><button class="arrow" id="next" aria-label="Semana seguinte">›</button></div>
+    <div class="tools">
+      <div class="seg" role="group" aria-label="Vista"><button id="vday" aria-pressed="true">Dia</button><button id="vweek" aria-pressed="false">Semana</button></div>
+      <button class="ghost" id="today">Hoje</button><input type="date" id="pick" aria-label="Escolher data">
+    </div>
+  </section>
+  <div class="head"><h2 id="title"></h2><p class="hint" id="hint"></p></div>
+  <div class="gridwrap scroll"><div class="grid" id="grid"></div></div>
+  <div class="legend"><span><i style="background:var(--free)"></i>Livre</span><span id="lgsel"><i style="background:var(--acc)"></i>A tua seleção</span><span><i style="background:var(--brand)"></i>As tuas reservas</span><span><i style="background:hsl(200 60% 85%)"></i>Reservado por outra pessoa</span></div>
+  <section class="mine"><h2>As minhas reservas</h2><div id="mine"></div></section>
+  <footer class="foot"><button class="ghost" id="export">Exportar para Excel (CSV)</button><span id="status"></span></footer>
+</main>
+
+<div class="bar" id="bar" hidden>
+  <div class="chips" id="chips"></div>
+  <input id="note" placeholder="Nota (opcional), ex.: 80 °C, amostras NGS" maxlength="300">
+  <button class="ghost" id="clear">Limpar</button>
+  <button class="primary" id="book">Reservar</button>
+</div>
+<div class="pop" id="pop" hidden><div class="card" id="card" role="dialog" aria-modal="true"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="vendor/supabase-2.118.0.js"></script>
+<script>
+{
+const START=8,END=19,POLL_S=60,UNDO_MIN=15;
+const CFG=window.RESERVAS_CONFIG||{};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const monday=s=>{const d=parse(s);d.setDate(d.getDate()-((d.getDay()+6)%7));return iso(d)};
+const same=(a,b)=>String(a).trim().toLowerCase()===String(b).trim().toLowerCase();
+const hue=s=>{let h=0;for(const c of String(s).trim().toLowerCase())h=(h*31+c.charCodeAt(0))%360;return h};
+const initials=s=>String(s).trim().split(/\s+/).filter(Boolean).map(w=>w[0]).slice(0,2).join('').toUpperCase();
+const two=n=>String(n).padStart(2,'0');
+const WD=['dom','seg','ter','qua','qui','sex','sáb'];
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+/* ---------- Supabase ---------- */
+const configured=window.supabase&&/^https:\/\/.+/.test(CFG.supabaseUrl||'')&&CFG.supabaseKey&&!/COLAR-AQUI/.test(CFG.supabaseKey);
+const sb=configured?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseKey,{auth:{persistSession:false,autoRefreshToken:false}}):null;
+const toB=r=>({id:r.id,equipment:r.equipamento,date:r.data,start:r.inicio,end:r.fim,user:r.utilizador,note:r.nota||'',created:r.criado});
+const db={
+  async equipment(){const{data,error}=await sb.from('equipamentos').select('nome').eq('ativo',true).order('ordem').order('nome');if(error)throw error;return data.map(r=>r.nome)},
+  async between(from,to){const out=[];for(let i=0;;i+=1000){let q=sb.from('reservas').select('*').gte('data',from);if(to)q=q.lte('data',to);
+      const{data,error}=await q.order('data').order('inicio').order('id').range(i,i+999);if(error)throw error;out.push(...data);if(data.length<1000)break}
+    return out.map(toB)},
+  async create(items){const{error}=await sb.from('reservas').insert(items.map(i=>({equipamento:i.equipment,data:i.date,inicio:i.start,fim:i.end,utilizador:i.user,nota:i.note})));if(error)throw error},
+  async remove(id){const{data,error}=await sb.from('reservas').delete().eq('id',id).select('id');if(error)throw error;return data.length>0}
+};
+function why(e){const m=String(e?.message||e||'');
+  if(e?.code==='23P01')return'Alguém reservou entretanto.';
+  if(e?.code==='42501'||/row-level security/i.test(m))return'A base de dados recusou: horas que já passaram, ou mais de um ano à frente.';
+  if(/fetch|network|Failed/i.test(m))return'Sem ligação ao servidor. Verifica a internet.';
+    return m||'Erro desconhecido.'}
+
+const S={eq:[],start:START,end:END,date:iso(new Date()),view:store.get('reservas-vista')==='semana'?'week':'day',
+  all:[],busy:new Set(),sel:new Set(),me:store.get('reservas-nome')||'',err:false,live:false};
+const H=()=>Array.from({length:S.end-S.start},(_,i)=>S.start+i);
+const key=(r,h)=>r+':'+h;
+const grid=$('grid');
+const dayList=d=>S.all.filter(b=>b.date===d);
+const fmtLong=d=>parse(d).toLocaleDateString('pt-PT',{day:'numeric',month:'long'});
+
+function isPast(h){const t=iso(new Date());return S.date<t||(S.date===t&&h<new Date().getHours())}
+function free(r,h){return !S.busy.has(key(r,h))&&!isPast(h)}
+function canCancel(b){const now=new Date(),t=iso(now);
+  if(b.date>t||(b.date===t&&b.start>now.getHours()))return true;
+  return b.date>=t&&Date.now()-Date.parse(b.created)<UNDO_MIN*60e3} /* a base de dados aplica a mesma regra */
+
+let tt;function toast(msg,err){const t=$('toast');t.textContent=msg;t.className='toast show'+(err?' err':'');clearTimeout(tt);tt=setTimeout(()=>t.className='toast'+(err?' err':''),4200)}
+
+/* ---------- desenho ---------- */
+function renderStrip(){
+  const ws=monday(S.date),t=iso(new Date());
+  $('week').innerHTML=Array.from({length:7},(_,i)=>{const s=addDays(ws,i),x=parse(s);
+    return `<button class="day${S.view==='day'&&s===S.date?' sel':''}${S.view==='week'?' inwk':''}${s===t?' today':''}${i>4?' we':''}" data-d="${s}"><small>${WD[x.getDay()]}</small><b>${x.getDate()}</b></button>`}).join('');
+  if(S.view==='day'){const title=parse(S.date).toLocaleDateString('pt-PT',{weekday:'long',day:'numeric',month:'long'});
+    $('title').textContent=title.charAt(0).toUpperCase()+title.slice(1)+(S.date===t?' · hoje':'')}
+  else{const we=addDays(ws,6),a=parse(ws),b=parse(we);
+    $('title').textContent=`Semana de ${a.getMonth()===b.getMonth()?a.getDate():fmtLong(ws)} a ${fmtLong(we)}`+(t>=ws&&t<=we?' · esta semana':'')}
+  $('pick').value=S.date;
+  $('vday').setAttribute('aria-pressed',S.view==='day');$('vweek').setAttribute('aria-pressed',S.view==='week');
+  $('hint').textContent=S.view==='day'?'Arrasta (ou toca) nas horas livres para selecionar, mesmo em vários equipamentos. Clica no nome do equipamento para o dia todo.'
+    :'Cada quadrado mostra o dia das 8h às 19h. Clica num dia para ver os detalhes e reservar.';
+  $('lgsel').hidden=S.view!=='day';
+}
+
+function renderDay(){
+  const hs=H(),list=dayList(S.date);grid.className='grid';grid.style.setProperty('--n',hs.length);S.busy=new Set();
+  const idx=new Map(S.eq.map((e,i)=>[e,i]));
+  for(const b of list){const r=idx.get(b.equipment);if(r==null)continue;for(let h=b.start;h<b.end;h++)S.busy.add(key(r,h))}
+  let out=`<div class="corner" style="grid-row:1;grid-column:1"></div>`+hs.map((h,i)=>`<div class="hh" style="grid-row:1;grid-column:${i+2}">${h}h</div>`).join('');
+  S.eq.forEach((e,r)=>{const row=r+2;
+    out+=`<button class="lab" data-r="${r}" style="grid-row:${row};grid-column:1" title="Selecionar o dia todo: ${esc(e)}"><span>${esc(e)}</span></button><div class="rowline" style="grid-row:${row}"></div>`;
+    hs.forEach((h,i)=>{if(!S.busy.has(key(r,h)))out+=`<div class="c${isPast(h)?' past':''}${S.sel.has(key(r,h))?' on':''}" data-r="${r}" data-h="${h}" style="grid-row:${row};grid-column:${i+2}" title="${esc(e)} · ${h}h–${h+1}h"></div>`});
+  });
+  for(const b of list){const r=idx.get(b.equipment);if(r==null)continue;const own=S.me&&same(b.user,S.me);
+    out+=`<button class="bk${own?' own':''}" data-id="${b.id}" style="--h:${hue(b.user)};grid-row:${r+2};grid-column:${b.start-S.start+2}/${b.end-S.start+2}" title="${esc(b.user)} · ${b.start}h–${b.end}h${b.note?' · '+esc(b.note):''}"><b>${esc(b.user)}</b><i>${b.start}h–${b.end}h</i></button>`}
+  const now=new Date();if(S.date===iso(now)&&now.getHours()>=S.start&&now.getHours()<S.end)
+    out+=`<div class="now" style="grid-row:1/${S.eq.length+2};grid-column:${now.getHours()-S.start+2};--m:${Math.round(now.getMinutes()/60*100)}%"></div>`;
+  grid.innerHTML=out;
+  S.sel=new Set([...S.sel].filter(k=>{const[r,h]=k.split(':').map(Number);return r<S.eq.length&&free(r,h)}));
+}
+
+function renderWeek(){
+  const ws=monday(S.date),t=iso(new Date()),days=Array.from({length:7},(_,i)=>addDays(ws,i)),N=S.end-S.start;
+  grid.className='grid wk';
+  const idx=new Map(S.eq.map((e,i)=>[e,i])),by=new Map();
+  for(const b of S.all){if(b.date<ws||b.date>days[6])continue;const r=idx.get(b.equipment);if(r==null)continue;
+    const k=r+'|'+b.date;if(!by.has(k))by.set(k,[]);by.get(k).push(b)}
+  let out=`<div class="corner" style="grid-row:1;grid-column:1">${S.start}h → ${S.end}h</div>`;
+  days.forEach((d,i)=>{const x=parse(d);out+=`<button class="wh${d===t?' today':''}${i>4?' we':''}" data-go="${d}" style="grid-row:1;grid-column:${i+2}" title="Ver o dia">${WD[x.getDay()]}<b>${x.getDate()}</b></button>`});
+  S.eq.forEach((e,r)=>{const row=r+2;
+    out+=`<div class="lab" style="grid-row:${row};grid-column:1"><span title="${esc(e)}">${esc(e)}</span></div><div class="rowline" style="grid-row:${row}"></div>`;
+    days.forEach((d,i)=>{const bs=by.get(r+'|'+d)||[],hrs=bs.reduce((s,b)=>s+b.end-b.start,0);
+      out+=`<button class="wc${i>4?' we':''}${d===t?' today':''}" data-go="${d}" style="grid-row:${row};grid-column:${i+2};--n:${N}" title="${esc(e)} · ${WD[parse(d).getDay()]} ${parse(d).getDate()} · ${hrs?hrs+' h reservadas':'livre'}">`+
+        bs.map(b=>{const own=S.me&&same(b.user,S.me),w=b.end-b.start;
+          return `<span class="wb${own?' own':''}" style="--h:${hue(b.user)};left:${(b.start-S.start)/N*100}%;width:${w/N*100}%" title="${esc(b.user)} · ${b.start}h–${b.end}h${b.note?' · '+esc(b.note):''}">${w>=2?esc(initials(b.user)):''}</span>`}).join('')+`</button>`});
+  });
+  grid.innerHTML=out;
+}
+
+function runs(){const by=new Map();for(const k of S.sel){const[r,h]=k.split(':').map(Number);if(!by.has(r))by.set(r,[]);by.get(r).push(h)}
+  const items=[];[...by.keys()].sort((a,b)=>a-b).forEach(r=>{const hs=by.get(r).sort((a,b)=>a-b);let s=hs[0],p=hs[0];
+    for(const h of hs.slice(1)){if(h===p+1){p=h;continue}items.push({equipment:S.eq[r],start:s,end:p+1});s=p=h}items.push({equipment:S.eq[r],start:s,end:p+1})});return items}
+function updateBar(){
+  if(S.view==='day')for(const c of grid.querySelectorAll('.c'))c.classList.toggle('on',S.sel.has(key(c.dataset.r,c.dataset.h)));
+  const it=S.view==='day'?runs():[];$('bar').hidden=!it.length;
+  $('chips').innerHTML=it.map(i=>`<span class="chip">${esc(i.equipment)} · ${i.start}h–${i.end}h</span>`).join('')+(it.length?`<span class="chip" style="background:none">${S.sel.size} h no total</span>`:'');
+}
+
+function renderMine(){
+  const el=$('mine');if(!S.me){el.innerHTML='<p class="empty">Escreve o teu nome lá em cima para veres aqui as tuas próximas reservas.</p>';return}
+  const t=iso(new Date()),L=S.all.filter(b=>same(b.user,S.me)&&b.date>=t).sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start);
+  el.innerHTML=L.length?'<div class="mlist">'+L.map(b=>{const d=parse(b.date);return `<div class="m"><button class="d" data-go="${esc(b.date)}" title="Ver o dia"><b>${d.getDate()}</b><small>${d.toLocaleDateString('pt-PT',{month:'short'}).replace('.','')}</small></button><div class="t"><b>${esc(b.equipment)}</b><span>${WD[d.getDay()]} · ${b.start}h–${b.end}h${b.note?' · '+esc(b.note):''}</span></div>${canCancel(b)?`<button class="x" data-del="${b.id}">Cancelar</button>`:''}</div>`}).join('')+'</div>'
+    :'<p class="empty">Não tens reservas marcadas a partir de hoje.</p>';
+}
+function renderStatus(){$('status').innerHTML=`<span class="live${S.live?'':' off'}"></span>${S.live?'Atualiza sozinho quando alguém reserva':`Atualiza a cada ${POLL_S} s`}`}
+
+function render(){renderStrip();S.view==='day'?renderDay():renderWeek();updateBar();renderMine();renderStatus()}
+
+/* ---------- dados ---------- */
+async function reload(){const ws=monday(S.date),we=addDays(ws,6),t=iso(new Date());
+  const[eq,a,b]=await Promise.all([db.equipment(),db.between(ws<t?ws:t,we<t?we:null),we<t?db.between(t,null):Promise.resolve([])]);
+  const m=new Map();for(const x of[...a,...b])m.set(x.id,x);S.eq=eq;S.all=[...m.values()]}
+let busy=false;
+async function refresh(){if(busy)return;busy=true;
+  try{await reload();if(S.err)toast('Ligação recuperada.');S.err=false}
+  catch(e){if(!S.err)toast(why(e),true);S.err=true}
+  finally{busy=false}render()}
+function go(d,view){S.date=d;if(view)setView(view,true);S.sel.clear();refresh()}
+function setView(v,quiet){S.view=v;store.set('reservas-vista',v==='week'?'semana':'dia');S.sel.clear();if(!quiet)render()}
+
+/* ---------- seleção por arrastamento (rato) e por toque ---------- */
+let drag=null,lastType='mouse';
+function paint(r,h){const s=new Set(drag.base);const[r0,r1]=[Math.min(drag.r,r),Math.max(drag.r,r)],[h0,h1]=[Math.min(drag.h,h),Math.max(drag.h,h)];
+  for(let i=r0;i<=r1;i++)for(let j=h0;j<=h1;j++)if(free(i,j))drag.add?s.add(key(i,j)):s.delete(key(i,j));S.sel=s;updateBar()}
+grid.addEventListener('pointerdown',e=>{lastType=e.pointerType;const c=e.target.closest('.c');if(!c||c.classList.contains('past')||e.pointerType==='touch')return;
+  e.preventDefault();const r=+c.dataset.r,h=+c.dataset.h;drag={r,h,add:!S.sel.has(key(r,h)),base:new Set(S.sel)};paint(r,h)});
+grid.addEventListener('pointerover',e=>{if(!drag)return;const c=e.target.closest('.c');if(c)paint(+c.dataset.r,+c.dataset.h)});
+addEventListener('pointerup',()=>{drag=null});
+grid.addEventListener('click',e=>{
+  if(S.view==='week'){const g=e.target.closest('[data-go]');if(g)go(g.dataset.go,'day');return}
+  const c=e.target.closest('.c');if(c&&lastType==='touch'&&!c.classList.contains('past')){const k=key(c.dataset.r,c.dataset.h);S.sel.has(k)?S.sel.delete(k):S.sel.add(k);updateBar();return}
+  const l=e.target.closest('.lab');if(l){const r=+l.dataset.r,fr=H().filter(h=>free(r,h));if(!fr.length)return toast('Não há horas livres neste equipamento neste dia.');
+    const all=fr.every(h=>S.sel.has(key(r,h)));fr.forEach(h=>all?S.sel.delete(key(r,h)):S.sel.add(key(r,h)));updateBar();return}
+  const b=e.target.closest('.bk');if(b)showBooking(+b.dataset.id);
+});
+
+function showBooking(id){const b=S.all.find(x=>x.id===id);if(!b)return;const own=S.me&&same(b.user,S.me);
+  $('card').innerHTML=`<h3>${esc(b.equipment)}</h3><p class="hint">${esc($('title').textContent)}</p><dl><dt>Horário</dt><dd>${b.start}h–${b.end}h</dd><dt>Reservado por</dt><dd>${esc(b.user)}</dd>${b.note?`<dt>Nota</dt><dd>${esc(b.note)}</dd>`:''}</dl><div class="row"><button class="ghost" data-close>Fechar</button>${own&&canCancel(b)?`<button class="x" data-del="${b.id}" style="height:44px">Cancelar reserva</button>`:''}</div>`;
+  $('pop').hidden=false;$('card').querySelector('[data-close]').focus()}
+$('pop').addEventListener('click',e=>{if(e.target.id==='pop'||e.target.closest('[data-close]'))$('pop').hidden=true});
+
+/* cancelar: dois cliques */
+document.addEventListener('click',async e=>{const x=e.target.closest('[data-del]');if(!x)return;
+  if(!x.classList.contains('arm')){x.classList.add('arm');x.dataset.t=x.textContent;x.textContent='Confirmar?';setTimeout(()=>{if(x.isConnected){x.classList.remove('arm');x.textContent=x.dataset.t}},3500);return}
+  const b=S.all.find(v=>v.id===+x.dataset.del);
+  if(!b)return toast('Reserva não encontrada.',true);
+  if(!same(b.user,S.me))return toast('Só quem fez a reserva a pode cancelar.',true);
+  if(!canCancel(b))return toast('Esta reserva já começou e fica no histórico.',true);
+  try{if(!await db.remove(b.id))return toast('Esta reserva já não pode ser cancelada (já começou ou já foi apagada).',true)}
+  catch(err){return toast(why(err),true)}
+  $('pop').hidden=true;toast('Reserva cancelada.');refresh()});
+document.addEventListener('click',e=>{const g=e.target.closest('#mine [data-go]');if(g){go(g.dataset.go,'day');scrollTo({top:0,behavior:'smooth'})}});
+
+$('book').addEventListener('click',async()=>{
+  const me=$('me');if(!S.me){me.focus();me.classList.remove('shake');void me.offsetWidth;me.classList.add('shake');return toast('Escreve primeiro o teu nome.',true)}
+  const items=runs();if(!items.length)return;$('book').disabled=true;
+  try{
+    const note=$('note').value.trim().slice(0,300);
+    await db.create(items.map(i=>({...i,date:S.date,user:S.me,note}))); /* tudo ou nada: se uma hora estiver ocupada, nada é gravado */
+    toast(`Reservado: ${items.map(i=>`${i.equipment} ${i.start}h–${i.end}h`).join(', ')}`);S.sel.clear();$('note').value='';
+  }catch(err){toast(why(err)+(err?.code==='23P01'?' Nada foi gravado; a grelha foi atualizada.':''),true);if(err?.code==='23P01')S.sel.clear()}
+  finally{$('book').disabled=false;refresh()}
+});
+
+/* exportar */
+$('export').addEventListener('click',()=>{const t=iso(new Date());
+  $('card').innerHTML=`<h3>Exportar para Excel</h3><p class="hint">Gera um ficheiro CSV que abre no Excel.</p><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 18px"><label>De<input type="date" id="xfrom" value="${t.slice(0,4)}-01-01"></label><label>Até<input type="date" id="xto" value="${t.slice(0,4)}-12-31"></label></div><div class="row"><button class="ghost" data-close>Fechar</button><button class="primary" id="xgo">Descarregar</button></div>`;
+  $('pop').hidden=false;
+  $('xgo').onclick=async()=>{const f=$('xfrom').value||'2000-01-01',to=$('xto').value||'2999-12-31';$('xgo').disabled=true;
+    try{const L=(await db.between(f,to)).sort((a,b)=>a.date.localeCompare(b.date)||a.equipment.localeCompare(b.equipment)||a.start-b.start);
+      const q=v=>{v=String(v??'');return/[";\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+      const ts=c=>{const d=new Date(c);return isNaN(d)?'':`${iso(d)} ${two(d.getHours())}:${two(d.getMinutes())}`};
+      const rows=[['Data','Equipamento','Início','Fim','Horas','Utilizador','Nota','Criado em']].concat(L.map(b=>[b.date,b.equipment,b.start+':00',b.end+':00',b.end-b.start,b.user,b.note,ts(b.created)]));
+      const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(';')).join('\r\n')],{type:'text/csv;charset=utf-8'});
+      const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`reservas_${f}_${to}.csv`;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+      $('pop').hidden=true;toast(`Exportadas ${L.length} reservas.`);
+    }catch(err){toast('Não consegui exportar: '+why(err),true);$('xgo').disabled=false}};
+});
+
+$('clear').addEventListener('click',()=>{S.sel.clear();updateBar()});
+$('week').addEventListener('click',e=>{const d=e.target.closest('[data-d]');if(d)go(d.dataset.d,'day')});
+$('prev').addEventListener('click',()=>go(addDays(S.date,-7)));
+$('next').addEventListener('click',()=>go(addDays(S.date,7)));
+$('today').addEventListener('click',()=>go(iso(new Date())));
+$('pick').addEventListener('change',e=>{if(e.target.value)go(e.target.value)});
+$('vday').addEventListener('click',()=>setView('day'));
+$('vweek').addEventListener('click',()=>{setView('week');refresh()});
+let nt;$('me').value=S.me;$('me').addEventListener('input',e=>{clearTimeout(nt);nt=setTimeout(()=>{S.me=e.target.value.trim();store.set('reservas-nome',S.me);render()},350)});
+addEventListener('keydown',e=>{if(e.target.matches('input'))return;
+  if(e.key==='Escape'){if(!$('pop').hidden)$('pop').hidden=true;else{S.sel.clear();updateBar()}}
+  if($('app').hidden)return;const step=S.view==='day'?1:7;
+  if(e.key==='ArrowLeft')go(addDays(S.date,-step));if(e.key==='ArrowRight')go(addDays(S.date,step))});
+
+/* ---------- arranque ---------- */
+let timer=null,chan=null,started=false;
+function gate(title,msg){$('gate').hidden=false;$('app').hidden=true;$('whobox').hidden=true;$('bar').hidden=true;$('gtitle').textContent=title;$('gmsg').innerHTML=msg}
+async function startApp(){if(started)return;started=true;
+  try{await reload()}catch(e){started=false;return gate('Não foi possível carregar',esc(why(e))+'<br><button class="link" id="retry">Tentar outra vez</button>')}
+  if(!S.eq.length){started=false;return gate('Sem equipamentos','A base de dados ainda não tem equipamentos. Corre o <b>supabase/schema.sql</b> no Supabase (ver README).<br><button class="link" id="retry">Tentar outra vez</button>')}
+  $('gate').hidden=true;$('app').hidden=false;$('whobox').hidden=false;render();
+  if(!timer)timer=setInterval(()=>{if(!drag&&$('pop').hidden&&!document.hidden)refresh()},POLL_S*1000);
+  try{let rt;chan=sb.channel('reservas').on('postgres_changes',{event:'*',schema:'public',table:'reservas'},()=>{clearTimeout(rt);rt=setTimeout(refresh,400)})
+    .subscribe(st=>{S.live=st==='SUBSCRIBED';renderStatus()})}catch{}
+}
+document.addEventListener('click',e=>{if(e.target.id==='retry')startApp()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&started)refresh()});
+
+if(!configured)gate('Falta configurar','Esta página ainda não está ligada ao Supabase. Preenche o ficheiro <b>config.js</b> (ver README).');
+else startApp();
+}
+</script>
+</body>
+</html>
